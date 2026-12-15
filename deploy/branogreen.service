@@ -15,6 +15,9 @@ RestartSec=5
 NoNewPrivileges=true
 PrivateTmp=true
 UMask=0027
+StateDirectory=branogreen
+StateDirectoryMode=0700
+Environment=QUOTE_LEADS_DIR=/var/lib/branogreen/leads
 
 [Install]
 WantedBy=multi-user.target

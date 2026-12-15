@@ -1,4 +1,4 @@
-# Brano Green Corporate Website V3
+# Brano Green Corporate Website V3.1 — Commercial readiness
 
 Production-tested Next.js 16 website for Brano Green Solutions Limited.
 
@@ -9,7 +9,7 @@ Production-tested Next.js 16 website for Brano Green Solutions Limited.
 - Four complete SEO buyer guides
 - Product imagery stored locally in `public/images`
 - Dynamic metadata, canonical URLs, Open Graph data, product JSON-LD, sitemap and robots
-- Quote form with optional Resend email delivery
+- Division-specific quote and consultation forms with optional durable private lead register and Resend notification
 - Sanity schema starter under `sanity-studio/`
 
 ## Run locally
@@ -20,12 +20,12 @@ npm run dev
 ```
 Open `http://localhost:3000`.
 
-## Production test completed
+## Production build
 ```bash
 npm run build
 npm start
 ```
-The build generated all static and dynamic routes successfully. Key routes were then loaded and rendered for the accompanying PDF snapshots.
+Run the automated quote tests and production build before releasing. Configure `QUOTE_LEADS_DIR` for persistent enquiries and verify email delivery. See the VPS guide for secure lead export and status management.
 
 ## Vercel deployment
 1. Upload this folder to GitHub.
