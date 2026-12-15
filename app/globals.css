@@ -16,3 +16,5 @@
 
 :focus-visible{outline:3px solid #047857;outline-offset:4px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+
+@media print{body:has(.company-profile) header,body:has(.company-profile) footer{display:none!important}.company-profile{background:white;padding:0}.company-profile .container{max-width:100%;width:100%;}.company-profile h2{break-after:avoid}}
