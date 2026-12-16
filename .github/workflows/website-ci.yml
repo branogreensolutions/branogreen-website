@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
+      - run: bash -n deploy/release.sh deploy/setup-autodeploy.sh
+      - run: python3 tests/deploy-release.py
       - run: npm ci --no-audit --no-fund
       - run: node tests/quote.cjs
       - run: npm run build

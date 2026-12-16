@@ -1,0 +1,67 @@
+name: Deploy Brano Green website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: branogreen-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.WEBSITE_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 25
+    environment:
+      name: website-production
+      url: https://branogreen.com
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24.19.0'
+          cache: npm
+      - name: Validate deployment settings
+        env:
+          DEPLOY_HOST: ${{ secrets.WEBSITE_SSH_HOST }}
+          DEPLOY_KEY: ${{ secrets.WEBSITE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.WEBSITE_SSH_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_HOST" || { echo 'Set WEBSITE_SSH_HOST'; exit 1; }
+          test -n "$DEPLOY_KEY" || { echo 'Set WEBSITE_SSH_KEY'; exit 1; }
+          test -n "$KNOWN_HOSTS" || { echo 'Set WEBSITE_SSH_KNOWN_HOSTS'; exit 1; }
+      - run: npm ci --no-audit --no-fund
+      - run: node tests/quote.cjs
+      - run: npm run build
+      - name: Package tested release
+        run: |
+          printf '%s\n' "$GITHUB_SHA" > public/deployment-version.txt
+          tar -czf "$RUNNER_TEMP/website.tgz" .next node_modules public package.json package-lock.json next.config.mjs scripts
+      - name: Deploy and verify on VPS
+        env:
+          DEPLOY_HOST: ${{ secrets.WEBSITE_SSH_HOST }}
+          DEPLOY_PORT: ${{ secrets.WEBSITE_SSH_PORT || '22' }}
+          DEPLOY_KEY: ${{ secrets.WEBSITE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.WEBSITE_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          [[ "$DEPLOY_HOST" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]]
+          [[ "$DEPLOY_PORT" =~ ^[0-9]+$ ]]
+          install -d -m 700 "$RUNNER_TEMP/website-ssh"
+          trap 'rm -rf "$RUNNER_TEMP/website-ssh"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$RUNNER_TEMP/website-ssh/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$RUNNER_TEMP/website-ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/website-ssh/"*
+          ssh -T -i "$RUNNER_TEMP/website-ssh/key" -p "$DEPLOY_PORT" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/website-ssh/known_hosts" \
+            -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=8 \
+            "branogreen@$DEPLOY_HOST" \
+            "/usr/local/bin/branogreen-release '$GITHUB_SHA' '${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}'" \
+            < "$RUNNER_TEMP/website.tgz"
+      - name: Verify public website
+        run: |
+          test "$(curl --fail --silent --show-error --max-time 30 --retry 3 "https://branogreen.com/deployment-version.txt?release=$GITHUB_SHA")" = "$GITHUB_SHA"

@@ -16,7 +16,7 @@ Templates target an Ubuntu/Debian VPS with systemd, Nginx, and Node.js 22 instal
 
 Record `git rev-parse HEAD` before updates. Fetch and check out the reviewed commit, run `npm ci && npm run build`, then restart `branogreen`. For rollback, check out the previous recorded commit, reinstall/build and restart. This simple in-place method has a maintenance window; use separate release directories for zero-downtime updates.
 
-No deployment is triggered automatically by pushing this repository.
+Automatic deployment is available through `.github/workflows/website-deploy.yml`. See [AUTODEPLOY.md](AUTODEPLOY.md) for the one-time setup matching the current Apache VPS at `/opt/branogreen-website`. It remains inactive until credentials are configured and WEBSITE_DEPLOY_ENABLED is true.
 
 ## Private enquiry register
 The systemd template supplies `QUOTE_LEADS_DIR=/var/lib/branogreen/leads`. Install/update the unit, run daemon-reload, and confirm the dedicated service account can create this directory (mode 0700). Keep it outside the checkout and public document root and include it in encrypted backups and the organization's retention/deletion process. With the register configured, enquiries are saved before attempting email; a pending notification does not discard a lead. Existing email-only hosting remains supported when the variable is unset, but is not recommended for launch.
